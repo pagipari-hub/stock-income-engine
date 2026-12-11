@@ -14,10 +14,10 @@
   "sleeve_capital": 1000000,
   "portfolio_capital": 4000000,
   "sleeves": [
-    {"symbol": "HDFCBANK", "cash_reserve": {"option_margin_cash": null, "physical_settlement_reserve": null, "operating_buffer": null}},
-    {"symbol": "RELIANCE", "cash_reserve": {"option_margin_cash": null, "physical_settlement_reserve": null, "operating_buffer": null}},
-    {"symbol": "IOC", "cash_reserve": {"option_margin_cash": null, "physical_settlement_reserve": null, "operating_buffer": null}},
-    {"symbol": "SBIN", "cash_reserve": {"option_margin_cash": null, "physical_settlement_reserve": null, "operating_buffer": null}}
+    {"symbol": "HDFCBANK", "pledged_shares": null, "cash_reserve": {"option_margin_cash": null, "physical_settlement_reserve": null, "operating_buffer": null}},
+    {"symbol": "RELIANCE", "pledged_shares": null, "cash_reserve": {"option_margin_cash": null, "physical_settlement_reserve": null, "operating_buffer": null}},
+    {"symbol": "IOC", "pledged_shares": null, "cash_reserve": {"option_margin_cash": null, "physical_settlement_reserve": null, "operating_buffer": null}},
+    {"symbol": "SBIN", "pledged_shares": null, "cash_reserve": {"option_margin_cash": null, "physical_settlement_reserve": null, "operating_buffer": null}}
   ],
   "_notes": [
     "Broker scope is Angel One. Per-scrip Angel category and VaR inputs must be retrieved from current broker/exchange sources.",
