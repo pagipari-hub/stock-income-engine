@@ -11,7 +11,7 @@ CHECKED = datetime(2026, 12, 11, 12, 0, tzinfo=timezone.utc)
 
 def ref(key, symbol, value, scope="NSE"):
     return ReferenceRecord(
-        key=key, symbol=symbol, value=str(value), unit="INR/share" if key == "spot_close" else "shares_or_percent",
+        key=key, symbol=symbol, value=str(value), unit="INR/share" if key == "spot_close" else "percent_or_category",
         scope=scope, source_name="Test source", source_url="https://example.com/source",
         observed_at=datetime(2026, 12, 11, 10, 0, tzinfo=timezone.utc),
         effective_from=date(2026, 12, 1),
@@ -21,11 +21,15 @@ def ref(key, symbol, value, scope="NSE"):
 def config():
     return {
         "as_of": "2026-12-10",
-        "broker_scope": "TEST_BROKER_EQUITY_PLEDGE",
+        "broker_scope": "ANGEL_ONE",
         "sleeve_capital": "1000000",
         "portfolio_capital": "2000000",
         "reference_max_age_days": {
-            "spot_close": 3, "option_lot_size": 45, "pledge_haircut_pct": 1
+            "spot_close": 3,
+            "option_lot_size": 45,
+            "angel_scrip_category": 1,
+            "exchange_var_pct": 1,
+            "angel_var_pct": 1,
         },
         "sleeves": [
             {"symbol": "IOC", "cash_reserve": {
@@ -42,29 +46,37 @@ def config():
     }
 
 
-def test_builds_two_sleeves_from_dated_references():
+def full_records():
     records = []
-    for symbol, price, lot, haircut in (
-        ("IOC", "150", "1000", "20"),
-        ("SBIN", "500", "750", "15"),
+    for symbol, price, lot, category, exchange_var, angel_var in (
+        ("IOC", "150", "1000", "GOOD", "12", "15"),
+        ("SBIN", "500", "750", "AVERAGE", "12", "15"),
     ):
         records.extend([
             ref("spot_close", symbol, price),
             ref("option_lot_size", symbol, lot),
-            ref("pledge_haircut_pct", symbol, haircut, "TEST_BROKER_EQUITY_PLEDGE"),
+            ref("angel_scrip_category", symbol, category, "ANGEL_ONE"),
+            ref("exchange_var_pct", symbol, exchange_var),
+            ref("angel_var_pct", symbol, angel_var, "ANGEL_ONE"),
         ])
-    result = build_portfolio_allocation(config(), records, checked_at=CHECKED)
+    return records
+
+
+def test_builds_two_sleeves_using_angel_one_policy():
+    result = build_portfolio_allocation(config(), full_records(), checked_at=CHECKED)
     assert result.total_cash_reserve == Decimal("350000")
     assert result.total_share_cost == Decimal("1650000")
     assert result.sleeves[0].covered_lots == 5
     assert result.sleeves[1].covered_lots == 2
-    assert result.sleeves[0].pledged_collateral_after_haircut == Decimal("660000")
+    # IOC Good: max(12%, 15%) = 15%; SBIN Average: max(50%, 12%, 15%) = 50%.
+    assert result.sleeves[0].pledged_collateral_after_haircut == Decimal("701250")
+    assert result.sleeves[1].pledged_collateral_after_haircut == Decimal("412500")
 
 
-def test_blocks_when_broker_not_selected():
+def test_blocks_when_broker_scope_is_not_angel_one():
     cfg = config()
-    cfg["broker_scope"] = None
-    with pytest.raises(LookupError, match="Select a broker"):
+    cfg["broker_scope"] = "OTHER_BROKER"
+    with pytest.raises(LookupError, match="ANGEL_ONE"):
         build_portfolio_allocation(cfg, [], checked_at=CHECKED)
 
 
@@ -78,6 +90,17 @@ def test_blocks_when_reserve_is_not_explicit():
 def test_blocks_missing_reference_instead_of_guessing():
     records = [ref("spot_close", "IOC", "150")]
     with pytest.raises(LookupError, match="option_lot_size"):
+        build_portfolio_allocation(config(), records, checked_at=CHECKED)
+
+
+def test_blocks_poor_category_scrip():
+    records = full_records()
+    records = [
+        ref("angel_scrip_category", "IOC", "POOR", "ANGEL_ONE")
+        if item.key == "angel_scrip_category" and item.symbol == "IOC" else item
+        for item in records
+    ]
+    with pytest.raises(LookupError, match="Poor-category"):
         build_portfolio_allocation(config(), records, checked_at=CHECKED)
 
 
