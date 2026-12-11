@@ -25,6 +25,7 @@ class SleeveInputs:
     option_lot_size: Optional[int]
     pledge_haircut_pct: Optional[Decimal]
     reserve: ReserveInputs
+    pledged_shares: Optional[int] = None
 
 
 @dataclass(frozen=True)
@@ -36,6 +37,8 @@ class SleeveAllocation:
     shares: int
     share_cost: Decimal
     unused_cash: Decimal
+    pledged_shares: int
+    free_delivery_shares: int
     covered_lots: Optional[int]
     covered_shares: Optional[int]
     pledged_collateral_after_haircut: Optional[Decimal]
@@ -54,21 +57,32 @@ def allocate_sleeve(inputs: SleeveInputs) -> SleeveAllocation:
         raise ValueError("A verified pledge_haircut_pct is required")
     if not (Decimal("0") <= inputs.pledge_haircut_pct < Decimal("100")):
         raise ValueError("pledge_haircut_pct must be in [0, 100)")
+    if inputs.pledged_shares is None:
+        raise ValueError("pledged_shares must be explicit; use zero when none are pledged")
+    if not isinstance(inputs.pledged_shares, int) or inputs.pledged_shares < 0:
+        raise ValueError("pledged_shares must be a non-negative whole number")
 
     share_budget = inputs.capital_cap - reserve
     shares = int((share_budget / inputs.reference_price).to_integral_value(rounding=ROUND_FLOOR))
+    if inputs.pledged_shares > shares:
+        raise ValueError("pledged_shares cannot exceed the shares purchased within the sleeve cap")
     share_cost = inputs.reference_price * shares
     unused_cash = inputs.capital_cap - reserve - share_cost
+    free_delivery_shares = shares - inputs.pledged_shares
 
     covered_lots = None
     covered_shares = None
     if inputs.option_lot_size is not None:
         if inputs.option_lot_size <= 0:
             raise ValueError("option_lot_size must be positive")
-        covered_lots = shares // inputs.option_lot_size
+        covered_lots = free_delivery_shares // inputs.option_lot_size
         covered_shares = covered_lots * inputs.option_lot_size
 
-    collateral = share_cost * (Decimal("1") - inputs.pledge_haircut_pct / Decimal("100"))
+    collateral = (
+        inputs.reference_price
+        * inputs.pledged_shares
+        * (Decimal("1") - inputs.pledge_haircut_pct / Decimal("100"))
+    )
     return SleeveAllocation(
         symbol=inputs.symbol,
         capital_cap=inputs.capital_cap,
@@ -77,6 +91,8 @@ def allocate_sleeve(inputs: SleeveInputs) -> SleeveAllocation:
         shares=shares,
         share_cost=share_cost,
         unused_cash=unused_cash,
+        pledged_shares=inputs.pledged_shares,
+        free_delivery_shares=free_delivery_shares,
         covered_lots=covered_lots,
         covered_shares=covered_shares,
         pledged_collateral_after_haircut=collateral,
