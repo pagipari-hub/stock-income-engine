@@ -21,6 +21,7 @@ def ref(key, symbol, value, scope="NSE"):
 def config():
     return {
         "as_of": "2026-12-10",
+        "option_expiry": "2027-01-25",
         "broker_scope": "ANGEL_ONE",
         "sleeve_capital": "1000000",
         "portfolio_capital": "2000000",
@@ -54,7 +55,7 @@ def full_records():
     ):
         records.extend([
             ref("spot_close", symbol, price),
-            ref("option_lot_size", symbol, lot),
+            ref("option_lot_size", symbol, lot, "NSE_FO:2027-01-25"),
             ref("angel_scrip_category", symbol, category, "ANGEL_ONE"),
             ref("exchange_var_pct", symbol, exchange_var),
             ref("angel_var_pct", symbol, angel_var, "ANGEL_ONE"),
@@ -108,4 +109,11 @@ def test_portfolio_cap_must_equal_sleeve_caps():
     cfg = config()
     cfg["portfolio_capital"] = "3000000"
     with pytest.raises(ValueError, match="sum of all sleeve caps"):
+        build_portfolio_allocation(cfg, [], checked_at=CHECKED)
+
+
+def test_blocks_when_option_expiry_is_missing():
+    cfg = config()
+    cfg["option_expiry"] = None
+    with pytest.raises(LookupError, match="exact option_expiry"):
         build_portfolio_allocation(cfg, [], checked_at=CHECKED)
