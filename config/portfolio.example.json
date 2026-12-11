@@ -3,7 +3,7 @@
   "as_of": "2026-12-10",
   "option_expiry": null,
   "broker_scope": "ANGEL_ONE",
-  "reference_data_file": "../data/reference/records.example.json",
+  "reference_data_file": "../data/reference/records.json",
   "reference_max_age_days": {
     "spot_close": 3,
     "option_lot_size": 45,
