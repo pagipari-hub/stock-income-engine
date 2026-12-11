@@ -40,4 +40,4 @@ All external values used in allocation or trading decisions must be versioned an
 12. If no single valid record exists, or records overlap, the engine must stop rather than guess. Staleness limits are field-specific.
 
 ## Initial status
-No live values are populated in this project yet. The sample portfolio config intentionally blocks allocation until NSE data, Angel One categories/VaR, and per-sleeve reserve inputs are supplied.
+The dated reference store contains NSE closing prices for HDFCBANK, RELIANCE, IOC and SBIN for 10-Dec-2026. No option lot sizes, Angel One categories/VaR, pledge quantities or per-sleeve reserve inputs have been populated yet; allocation remains blocked until those values are verified.
