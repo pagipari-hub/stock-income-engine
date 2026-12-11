@@ -1,53 +1,28 @@
 {
   "currency": "INR",
   "as_of": "2026-12-10",
-  "broker_scope": null,
+  "broker_scope": "ANGEL_ONE",
   "reference_data_file": "../data/reference/records.example.json",
   "reference_max_age_days": {
     "spot_close": 3,
     "option_lot_size": 45,
-    "pledge_haircut_pct": 1
+    "angel_scrip_category": 1,
+    "exchange_var_pct": 1,
+    "angel_var_pct": 1
   },
   "sleeve_capital": 1000000,
   "portfolio_capital": 4000000,
   "sleeves": [
-    {
-      "symbol": "HDFCBANK",
-      "cash_reserve": {
-        "option_margin_cash": null,
-        "physical_settlement_reserve": null,
-        "operating_buffer": null
-      }
-    },
-    {
-      "symbol": "RELIANCE",
-      "cash_reserve": {
-        "option_margin_cash": null,
-        "physical_settlement_reserve": null,
-        "operating_buffer": null
-      }
-    },
-    {
-      "symbol": "IOC",
-      "cash_reserve": {
-        "option_margin_cash": null,
-        "physical_settlement_reserve": null,
-        "operating_buffer": null
-      }
-    },
-    {
-      "symbol": "SBIN",
-      "cash_reserve": {
-        "option_margin_cash": null,
-        "physical_settlement_reserve": null,
-        "operating_buffer": null
-      }
-    }
+    {"symbol": "HDFCBANK", "cash_reserve": {"option_margin_cash": null, "physical_settlement_reserve": null, "operating_buffer": null}},
+    {"symbol": "RELIANCE", "cash_reserve": {"option_margin_cash": null, "physical_settlement_reserve": null, "operating_buffer": null}},
+    {"symbol": "IOC", "cash_reserve": {"option_margin_cash": null, "physical_settlement_reserve": null, "operating_buffer": null}},
+    {"symbol": "SBIN", "cash_reserve": {"option_margin_cash": null, "physical_settlement_reserve": null, "operating_buffer": null}}
   ],
   "_notes": [
-    "Market/contract inputs are loaded only from provenance-bearing reference records.",
-    "broker_scope must exactly identify the selected broker's pledge policy; it is not a universal NSE value.",
-    "Cash reserve components are intentionally null until supported by broker rules and the selected strategy's margin/physical-settlement stress tests.",
+    "Broker scope is Angel One. Per-scrip Angel category and VaR inputs must be retrieved from current broker/exchange sources.",
+    "Angel One's Poor category is not accepted as leverage collateral; the allocator blocks it.",
+    "The example contains no live reference values or cash reserve amounts and is intentionally blocked.",
+    "Cash reserve components are per sleeve and must be justified from broker margin and physical-settlement stress testing.",
     "No allocation is produced while any required value is missing, stale, ambiguous or outside its effective dates."
   ]
 }
