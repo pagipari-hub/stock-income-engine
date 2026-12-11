@@ -30,7 +30,7 @@ The portfolio allocator:
 Angel One's risk policy says the actual scrip-category list is reviewed by the broker and updated in the client back-office. The public policy does not establish the current category for each of our four stocks. The engine must therefore load those categories from a current verified broker record rather than infer them from market capitalisation or F&O status.
 
 ## Physical settlement and broker controls
-Angel One's published risk policy describes phased delivery-margin collection before expiry and reserves the right to liquidate positions where required margin is not provided. The physical-settlement reserve must therefore be stress-tested against the actual short-call assignment/delivery obligation and current broker margin schedule. Do not treat pledged collateral as delivery cash.
+Angel One's published risk policy describes delivery-margin tranches of 10%, 25%, 45% and 70% in the four days before expiry, and reserves the right to liquidate positions where required margin is not provided. Its policy says delivery-sell positions such as ITM short calls are subject to best-effort expiry-day auto-square-off, while positions fully covered by existing equity holdings are excluded from that auto-square-off rule. This is not a guarantee of settlement funding or release of pledged shares. The physical-settlement reserve must be stress-tested against the actual short-call assignment/delivery obligation and current broker margin schedule. Do not treat pledged collateral as delivery cash.
 
 Angel One's published support page lists a pledge/unpledge charge of ₹20 + GST per scrip. Record applicable charges in the ledger rather than silently netting them from collateral.
 
@@ -41,7 +41,8 @@ Angel One's published support page lists a pledge/unpledge charge of ₹20 + GST
 4. Current NSE VaR and Angel One prescribed VaR inputs used for the pledge haircut.
 5. Broker/product-specific option margin cash requirements.
 6. Physical-delivery settlement liquidity, stress-tested for assignment/exercise scenarios.
-7. A documented operating buffer.
+7. Explicit pledged-share quantity for each sleeve; those shares cannot also count as delivery inventory.
+8. A documented operating buffer.
 
 The three reserve amounts are per sleeve, not shared or silently duplicated across the portfolio. They must fit inside each sleeve's ₹10 lakh cap.
 
