@@ -7,7 +7,7 @@ A research and paper-trading system for a four-stock, stock-backed income portfo
 - Maximum capital: ₹10,00,000 per sleeve; ₹40,00,000 portfolio-wide.
 - Each sleeve cap includes shares plus its own cash reserve.
 - Cash reserve is split into option-margin cash, physical-settlement liquidity and operating buffer; values must be explicit.
-- Pledged collateral is tracked separately from cash.
+- Pledged collateral is tracked separately from cash. Pledged shares are excluded from delivery coverage unless a verified broker release process is modelled.
 - Broker scope: **Angel One**.
 - No naked calls, live orders, broker credentials, or automatic execution.
 
@@ -23,7 +23,7 @@ The portfolio allocator:
 - Loads each stock's Angel One scrip category and Angel One prescribed VaR from broker-scoped records, plus exchange VaR from NSE-scoped records.
 - Derives the pledge haircut using the published Angel One risk-policy rules: Blue Chip/Good use the higher applicable VaR; Average uses the higher of 50% and applicable VaR; Poor is not accepted as leverage collateral.
 - Requires explicit cash reserves separately for each ₹10 lakh sleeve.
-- Calculates whole shares and only those covered option lots fully backed by shares.
+- Requires an explicit pledged-share quantity per stock. Pledged shares generate collateral; only unpledged/free shares count toward covered-call delivery lots.
 - Keeps cash and post-haircut collateral as separate values.
 - Rejects missing, stale, ambiguous or out-of-date reference data and inconsistent portfolio caps.
 
