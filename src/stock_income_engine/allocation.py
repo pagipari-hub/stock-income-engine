@@ -6,6 +6,7 @@ from datetime import date, datetime
 from decimal import Decimal
 from typing import Any, Iterable
 
+from .angel_one import calculate_angel_one_haircut
 from .capital import ReserveInputs, SleeveAllocation, SleeveInputs, allocate_sleeve
 from .reference_data import ReferenceRecord, select_reference
 
@@ -29,8 +30,8 @@ def build_portfolio_allocation(
 ) -> PortfolioAllocation:
     """Build allocations only from dated NSE and selected-broker references."""
     broker_scope = config.get("broker_scope")
-    if not isinstance(broker_scope, str) or not broker_scope.strip():
-        raise LookupError("Select a broker and set its exact broker_scope before allocation")
+    if broker_scope != "ANGEL_ONE":
+        raise LookupError("This milestone is configured for the exact ANGEL_ONE broker scope")
 
     as_of = date.fromisoformat(config["as_of"])
     capital_cap = Decimal(str(config["sleeve_capital"]))
@@ -70,15 +71,30 @@ def build_portfolio_allocation(
             as_of=as_of, checked_at=checked_at,
             max_age_days=max_age["option_lot_size"],
         )
-        haircut = select_reference(
-            record_list, key="pledge_haircut_pct", symbol=symbol, scope=broker_scope,
+        category = select_reference(
+            record_list, key="angel_scrip_category", symbol=symbol, scope=broker_scope,
             as_of=as_of, checked_at=checked_at,
-            max_age_days=max_age["pledge_haircut_pct"],
+            max_age_days=max_age["angel_scrip_category"],
+        )
+        exchange_var = select_reference(
+            record_list, key="exchange_var_pct", symbol=symbol, scope="NSE",
+            as_of=as_of, checked_at=checked_at,
+            max_age_days=max_age["exchange_var_pct"],
+        )
+        angel_var = select_reference(
+            record_list, key="angel_var_pct", symbol=symbol, scope=broker_scope,
+            as_of=as_of, checked_at=checked_at,
+            max_age_days=max_age["angel_var_pct"],
         )
 
         lot_value = lot.numeric_value()
         if lot_value != lot_value.to_integral_value():
             raise ValueError(f"{symbol}: option lot size must be a whole number")
+        haircut = calculate_angel_one_haircut(
+            category=category.value,
+            exchange_var_pct=exchange_var.numeric_value(),
+            angel_var_pct=angel_var.numeric_value(),
+        )
 
         reserve = ReserveInputs(
             option_margin_cash=Decimal(str(reserve_config["option_margin_cash"])),
@@ -90,7 +106,7 @@ def build_portfolio_allocation(
             capital_cap=capital_cap,
             reference_price=price.numeric_value(),
             option_lot_size=int(lot_value),
-            pledge_haircut_pct=haircut.numeric_value(),
+            pledge_haircut_pct=haircut,
             reserve=reserve,
         )))
 
