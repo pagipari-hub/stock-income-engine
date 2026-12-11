@@ -33,12 +33,12 @@ def config():
             "angel_var_pct": 1,
         },
         "sleeves": [
-            {"symbol": "IOC", "cash_reserve": {
+            {"symbol": "IOC", "pledged_shares": 500, "cash_reserve": {
                 "option_margin_cash": "100000",
                 "physical_settlement_reserve": "50000",
                 "operating_buffer": "25000",
             }},
-            {"symbol": "SBIN", "cash_reserve": {
+            {"symbol": "SBIN", "pledged_shares": 150, "cash_reserve": {
                 "option_margin_cash": "100000",
                 "physical_settlement_reserve": "50000",
                 "operating_buffer": "25000",
@@ -70,8 +70,10 @@ def test_builds_two_sleeves_using_angel_one_policy():
     assert result.sleeves[0].covered_lots == 5
     assert result.sleeves[1].covered_lots == 2
     # IOC Good: max(12%, 15%) = 15%; SBIN Average: max(50%, 12%, 15%) = 50%.
-    assert result.sleeves[0].pledged_collateral_after_haircut == Decimal("701250")
-    assert result.sleeves[1].pledged_collateral_after_haircut == Decimal("412500")
+    assert result.sleeves[0].pledged_collateral_after_haircut == Decimal("63750")
+    assert result.sleeves[1].pledged_collateral_after_haircut == Decimal("37500")
+    assert result.sleeves[0].free_delivery_shares == 5000
+    assert result.sleeves[1].free_delivery_shares == 1500
 
 
 def test_blocks_when_broker_scope_is_not_angel_one():
@@ -117,3 +119,10 @@ def test_blocks_when_option_expiry_is_missing():
     cfg["option_expiry"] = None
     with pytest.raises(LookupError, match="exact option_expiry"):
         build_portfolio_allocation(cfg, [], checked_at=CHECKED)
+
+
+def test_blocks_when_pledge_quantity_is_not_explicit():
+    cfg = config()
+    cfg["sleeves"][0]["pledged_shares"] = None
+    with pytest.raises(LookupError, match="pledged_shares must be explicit"):
+        build_portfolio_allocation(cfg, full_records(), checked_at=CHECKED)
