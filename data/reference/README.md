@@ -33,9 +33,11 @@ All external values used in allocation or trading decisions must be versioned an
 5. Angel One's scrip categories can change and the actual list is maintained in the client back-office. A public category criteria table is not proof of an individual scrip's current category.
 6. Angel One pledge haircut inputs must be tied to its dated policy and applicable exchange/Angel VaR data. They are not one static percentage.
 7. Poor-category scrips must be blocked as collateral in leverage segments.
-8. Physical-settlement liquidity is cash, not pledged collateral. Stress it against the short-call delivery quantity and applicable delivery-margin schedule.
-9. Pledged collateral after haircut is not cash and cannot be counted toward the ₹10 lakh cash-reserve requirement.
-10. If no single valid record exists, or records overlap, the engine must stop rather than guess. Staleness limits are field-specific.
+8. Angel One's published policy specifies delivery-margin tranches of 10%, 25%, 45% and 70% in the four days before expiry. Store the applicable dated schedule and do not infer a day mapping where the broker's live schedule is not explicit.
+9. Physical-settlement liquidity is cash, not pledged collateral. Stress it against the short-call delivery quantity and applicable delivery-margin schedule.
+10. Pledged shares are excluded from free delivery inventory unless a verified broker release workflow and timing are explicitly modelled.
+11. Pledged collateral after haircut is not cash and cannot be counted toward the ₹10 lakh cash-reserve requirement.
+12. If no single valid record exists, or records overlap, the engine must stop rather than guess. Staleness limits are field-specific.
 
 ## Initial status
 No live values are populated in this project yet. The sample portfolio config intentionally blocks allocation until NSE data, Angel One categories/VaR, and per-sleeve reserve inputs are supplied.
