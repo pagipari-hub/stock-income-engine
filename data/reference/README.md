@@ -15,7 +15,7 @@ All external values used in allocation or trading decisions must be versioned an
 
 ## Allocation record requirements
 - `spot_close`: one record per stock, `scope=NSE`, effective on the configured allocation date.
-- `option_lot_size`: one record per stock, `scope=NSE`, with the applicable dated contract/lot-size source.
+- `option_lot_size`: one record per stock and exact expiry, with `scope=NSE_FO:YYYY-MM-DD` and the applicable dated contract/lot-size source. Never reuse a lot size across expiries when the exchange has announced a transition.
 - `angel_scrip_category`: one record per stock, `scope=ANGEL_ONE`, from the current Angel One client back-office category list. Never infer it from market cap or F&O status.
 - `exchange_var_pct`: current applicable exchange VaR percentage, `scope=NSE`.
 - `angel_var_pct`: current Angel One prescribed VaR percentage, `scope=ANGEL_ONE`.
