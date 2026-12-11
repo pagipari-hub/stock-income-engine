@@ -118,7 +118,7 @@ def build_portfolio_allocation(
             option_lot_size=int(lot_value),
             pledge_haircut_pct=haircut,
             reserve=reserve,
-            pledged_shares=int(pledged_shares),
+            pledged_shares=pledged_shares,
         )))
 
     return PortfolioAllocation(
