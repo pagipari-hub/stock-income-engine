@@ -19,7 +19,7 @@ Reference records carry source, URL, observation timestamp, effective dates, sco
 
 ## Milestone 3 — Angel One-aware source-driven allocation
 The portfolio allocator:
-- Loads each stock's closing price and permitted option lot size from NSE-scoped records.
+- Loads each stock's closing price from NSE records and the option lot size from an NSE record scoped to the exact option expiry. This matters when lot sizes change for later expiries.
 - Loads each stock's Angel One scrip category and Angel One prescribed VaR from broker-scoped records, plus exchange VaR from NSE-scoped records.
 - Derives the pledge haircut using the published Angel One risk-policy rules: Blue Chip/Good use the higher applicable VaR; Average uses the higher of 50% and applicable VaR; Poor is not accepted as leverage collateral.
 - Requires explicit cash reserves separately for each ₹10 lakh sleeve.
@@ -36,7 +36,7 @@ Angel One's published support page lists a pledge/unpledge charge of ₹20 + GST
 
 ## Required inputs to unlock a live-dated paper allocation
 1. NSE closing price for each stock on the configured as-of date.
-2. NSE permitted lot size effective on that date and for the contract expiry being modelled.
+2. Exact option expiry and the NSE permitted lot size for that expiry (not a generic stock-level lot size).
 3. Angel One's current per-scrip category for each stock.
 4. Current NSE VaR and Angel One prescribed VaR inputs used for the pledge haircut.
 5. Broker/product-specific option margin cash requirements.
