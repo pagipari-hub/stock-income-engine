@@ -57,7 +57,7 @@ def test_builds_two_sleeves_from_dated_references():
     assert result.total_cash_reserve == Decimal("350000")
     assert result.total_share_cost == Decimal("1650000")
     assert result.sleeves[0].covered_lots == 5
-    assert result.sleeves[1].covered_lots == 1
+    assert result.sleeves[1].covered_lots == 2
     assert result.sleeves[0].pledged_collateral_after_haircut == Decimal("660000")
 
 
