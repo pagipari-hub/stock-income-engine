@@ -22,6 +22,7 @@ All external values used in allocation or trading decisions must be versioned an
 - The Angel One haircut calculator applies the stricter of exchange and Angel One VaR for Blue Chip/Good categories; Average uses the higher of 50% and those VaR values; Poor is ineligible for leverage collateral.
 - Conflicting or overlapping records are an error; the allocator does not select the newest record silently.
 - Each stock has its own ₹10,00,000 capital cap and its own three cash-reserve inputs. Reserve inputs are not shared across sleeves.
+- Each sleeve must explicitly specify `pledged_shares`. These shares alone contribute pledge collateral; they are excluded from free delivery shares and covered-call lot coverage. Never count pledged shares simultaneously as available for physical delivery.
 - Cash reserves must be explicit: option-margin cash, physical-settlement liquidity and operating buffer. A zero is valid only when deliberately entered and justified; null means not yet verified and blocks allocation.
 
 ## Required controls
