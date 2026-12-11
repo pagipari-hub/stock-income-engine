@@ -34,6 +34,13 @@ def build_portfolio_allocation(
         raise LookupError("This milestone is configured for the exact ANGEL_ONE broker scope")
 
     as_of = date.fromisoformat(config["as_of"])
+    option_expiry_raw = config.get("option_expiry")
+    if not option_expiry_raw:
+        raise LookupError("Set the exact option_expiry before selecting a contract lot size")
+    option_expiry = date.fromisoformat(option_expiry_raw)
+    if option_expiry <= as_of:
+        raise ValueError("option_expiry must be after the allocation as_of date")
+    lot_scope = f"NSE_FO:{option_expiry.isoformat()}"
     capital_cap = Decimal(str(config["sleeve_capital"]))
     portfolio_capital = Decimal(str(config["portfolio_capital"]))
     max_age = config["reference_max_age_days"]
@@ -67,7 +74,7 @@ def build_portfolio_allocation(
             max_age_days=max_age["spot_close"],
         )
         lot = select_reference(
-            record_list, key="option_lot_size", symbol=symbol, scope="NSE",
+            record_list, key="option_lot_size", symbol=symbol, scope=lot_scope,
             as_of=as_of, checked_at=checked_at,
             max_age_days=max_age["option_lot_size"],
         )
