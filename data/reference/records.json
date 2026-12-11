@@ -1,0 +1,52 @@
+{
+  "records": [
+    {
+      "key": "spot_close",
+      "symbol": "HDFCBANK",
+      "value": "854.00",
+      "unit": "INR/share",
+      "scope": "NSE",
+      "source_name": "NSE Closing Auction Session Historical Data",
+      "source_url": "https://www.nseindia.in/historical-data/cas",
+      "observed_at": "2026-12-11T21:35:26+05:30",
+      "effective_from": "2026-12-10",
+      "notes": "NSE cash equity close for 10-Dec-2026."
+    },
+    {
+      "key": "spot_close",
+      "symbol": "RELIANCE",
+      "value": "1278.80",
+      "unit": "INR/share",
+      "scope": "NSE",
+      "source_name": "NSE Closing Auction Session Historical Data",
+      "source_url": "https://www.nseindia.in/historical-data/cas",
+      "observed_at": "2026-12-11T21:35:26+05:30",
+      "effective_from": "2026-12-10",
+      "notes": "NSE cash equity close for 10-Dec-2026."
+    },
+    {
+      "key": "spot_close",
+      "symbol": "IOC",
+      "value": "145.87",
+      "unit": "INR/share",
+      "scope": "NSE",
+      "source_name": "NSE Closing Auction Session Historical Data",
+      "source_url": "https://www.nseindia.in/historical-data/cas",
+      "observed_at": "2026-12-11T21:35:26+05:30",
+      "effective_from": "2026-12-10",
+      "notes": "NSE cash equity close for 10-Dec-2026."
+    },
+    {
+      "key": "spot_close",
+      "symbol": "SBIN",
+      "value": "1130.50",
+      "unit": "INR/share",
+      "scope": "NSE",
+      "source_name": "NSE Closing Auction Session Historical Data",
+      "source_url": "https://www.nseindia.in/historical-data/cas",
+      "observed_at": "2026-12-11T21:35:26+05:30",
+      "effective_from": "2026-12-10",
+      "notes": "NSE cash equity close for 10-Dec-2026."
+    }
+  ]
+}
