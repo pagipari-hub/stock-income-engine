@@ -59,7 +59,7 @@ def allocate_sleeve(inputs: SleeveInputs) -> SleeveAllocation:
         raise ValueError("pledge_haircut_pct must be in [0, 100)")
     if inputs.pledged_shares is None:
         raise ValueError("pledged_shares must be explicit; use zero when none are pledged")
-    if not isinstance(inputs.pledged_shares, int) or inputs.pledged_shares < 0:
+    if isinstance(inputs.pledged_shares, bool) or not isinstance(inputs.pledged_shares, int) or inputs.pledged_shares < 0:
         raise ValueError("pledged_shares must be a non-negative whole number")
 
     share_budget = inputs.capital_cap - reserve
