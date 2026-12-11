@@ -1,0 +1,21 @@
+{
+  "currency": "INR",
+  "sleeve_capital": 1000000,
+  "portfolio_capital": 4000000,
+  "cash_reserve": {
+    "option_margin_cash": 0,
+    "physical_settlement_reserve": 0,
+    "operating_buffer": 0
+  },
+  "sleeves": [
+    {"symbol": "HDFCBANK", "reference_price": null, "option_lot_size": null, "pledge_haircut_pct": null},
+    {"symbol": "RELIANCE", "reference_price": null, "option_lot_size": null, "pledge_haircut_pct": null},
+    {"symbol": "IOC", "reference_price": null, "option_lot_size": null, "pledge_haircut_pct": null},
+    {"symbol": "SBIN", "reference_price": null, "option_lot_size": null, "pledge_haircut_pct": null}
+  ],
+  "_notes": [
+    "Null market/contract inputs intentionally block allocation until verified.",
+    "Haircut must be entered as a percentage from 0 to less than 100.",
+    "Cash reserve inputs are rupees and must be based on the selected broker/exchange rules and tested strategy."
+  ]
+}
