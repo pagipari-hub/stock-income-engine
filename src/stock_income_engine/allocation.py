@@ -58,6 +58,9 @@ def build_portfolio_allocation(
     for item in items:
         symbol = item["symbol"]
         reserve_config = item.get("cash_reserve")
+        pledged_shares = item.get("pledged_shares")
+        if pledged_shares is None:
+            raise LookupError(f"{symbol}: pledged_shares must be explicit; use 0 if none are pledged")
         if not isinstance(reserve_config, dict):
             raise LookupError(f"{symbol}: per-sleeve cash_reserve inputs are required")
         reserve_keys = (
@@ -115,6 +118,7 @@ def build_portfolio_allocation(
             option_lot_size=int(lot_value),
             pledge_haircut_pct=haircut,
             reserve=reserve,
+            pledged_shares=int(pledged_shares),
         )))
 
     return PortfolioAllocation(
