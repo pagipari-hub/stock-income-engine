@@ -150,7 +150,13 @@ def _load_dividends(path: str | None, actions: pd.DataFrame) -> pd.DataFrame:
     frame["dividend_per_share"] = pd.to_numeric(
         frame.dividend_per_share, errors="coerce"
     )
-    return frame.dropna(subset=["ex_date", "dividend_per_share"])
+    frame = frame.dropna(subset=["ex_date", "dividend_per_share"])
+    frame = frame[frame.symbol.isin(SYMBOLS)].drop_duplicates(
+        ["symbol", "ex_date", "dividend_per_share"]
+    )
+    return _apply_share_basis_adjustment(
+        frame, actions, ["dividend_per_share"], date_column="ex_date"
+    )
 
 
 def _monthly_expiry(chain: pd.DataFrame, entry_date: pd.Timestamp):
@@ -188,6 +194,7 @@ def _run_one_target(
     initial_price = float(u.iloc[0].open)
     cash = 0.0
     shares = 1.0
+    months_skipped_insufficient_cash = 0
     trades: list[dict] = []
     monthly_entries = (
         u.reset_index()[["date"]]
@@ -224,6 +231,10 @@ def _run_one_target(
         last_dividend_check = entry_date
         spot_open = float(u.loc[entry_date, "open"])
         if shares == 0:
+            # Never borrow to restore coverage; remain in cash if a share is unaffordable.
+            if cash + 1e-9 < spot_open:
+                months_skipped_insufficient_cash += 1
+                continue
             cash -= spot_open
             shares = 1.0
 
@@ -297,7 +308,8 @@ def _run_one_target(
         "initial_share_price": round(initial_price, 4),
         "final_share_close": round(final_close, 4),
         "trades": len(trades),
-        "assigned_calls": sum(bool(t["assigned_physical_delivery_assumed"]) for t in trades),\n        "months_skipped_insufficient_cash": months_skipped_insufficient_cash,
+        "assigned_calls": sum(bool(t["assigned_physical_delivery_assumed"]) for t in trades),
+        "months_skipped_insufficient_cash": months_skipped_insufficient_cash,
         "option_premium_net_per_share": round(sum(t["premium_after_haircut_per_share"] for t in trades), 4),
         "dividends_credited_per_share": round(dividend_total, 4),
         "ending_shares": int(shares),
@@ -325,14 +337,19 @@ def run_covered_call_backtest(
     targets: tuple[float, ...] = (3.0, 5.0),
     premium_haircut_pct: float = 5.0,
     dividends_path: str | None = None,
+    corporate_actions_path: str | None = None,
     chunksize: int = 250_000,
 ) -> tuple[pd.DataFrame, dict]:
     if not targets or any(x <= 0 for x in targets):
         raise ValueError("Targets must be positive OTM percentages")
     if not (0 <= premium_haircut_pct < 100):
         raise ValueError("Premium haircut must be in [0, 100)")
+    actions = _load_corporate_actions(corporate_actions_path)
     underlying = _read_underlying(underlying_path)
-    dividends = _load_dividends(dividends_path)
+    underlying = _apply_share_basis_adjustment(
+        underlying, actions, ["open", "high", "low", "close"]
+    )
+    dividends = _load_dividends(dividends_path, actions)
     all_trades: list[dict] = []
     summaries: list[dict] = []
     duplicate_option_rows: dict[str, int] = {}
@@ -366,7 +383,8 @@ def run_covered_call_backtest(
         "premium_haircut_pct": premium_haircut_pct,
         "duplicate_underlying_rows_removed": duplicate_underlying_rows,
         "duplicate_option_rows_excluded_by_symbol": duplicate_option_rows,
-        "corporate_action_adjustment_applied": not actions.empty,\n        "corporate_action_events": int(len(actions)),\n        "historical_lot_sizes_available": False,
+        "corporate_action_adjustment_applied": not actions.empty,
+        "corporate_action_events": int(len(actions)),\n        "historical_lot_sizes_available": False,
         "contract_level_results": "BLOCKED — historical expiry-specific NSE lot sizes are not included in the archive.",
         "costs": "Brokerage, STT, exchange charges, GST and taxes excluded.",
         "results": summaries,
@@ -379,7 +397,8 @@ def main() -> None:
     parser.add_argument("--underlying", required=True)
     parser.add_argument("--options", required=True)
     parser.add_argument("--out", default="covered-call-results")
-    parser.add_argument("--dividends")\n    parser.add_argument("--corporate-actions")
+    parser.add_argument("--dividends")
+    parser.add_argument("--corporate-actions")
     parser.add_argument("--targets", default="3,5")
     parser.add_argument("--premium-haircut-pct", type=float, default=5.0)
     parser.add_argument("--chunksize", type=int, default=250_000)
@@ -391,6 +410,7 @@ def main() -> None:
         targets=targets,
         premium_haircut_pct=args.premium_haircut_pct,
         dividends_path=args.dividends,
+        corporate_actions_path=args.corporate_actions,
         chunksize=args.chunksize,
     )
     out = Path(args.out)
