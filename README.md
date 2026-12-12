@@ -29,6 +29,24 @@ The portfolio allocator:
 
 Angel One's risk policy says the actual scrip-category list is reviewed by the broker and updated in the client back-office. The public policy does not establish the current category for each of our four stocks. The engine must therefore load those categories from a current verified broker record rather than infer them from market capitalisation or F&O status.
 
+## Milestone 4 — research-only allocation bounds
+
+A separate research mode is available while Angel One-specific pledge data is incomplete:
+
+```bash
+python -m stock_income_engine.cli --config config/portfolio.example.json --research-only
+```
+
+The research mode uses dated NSE spot closes to calculate the maximum whole-share quantity within each ₹10 lakh sleeve. Its default cash reserve is ₹0 solely to show a mathematical maximum-share upper bound; this is not a suggested deployment. Supply a reserve to test a more conservative budget, for example:
+
+```bash
+python -m stock_income_engine.cli --config config/portfolio.example.json --research-only --research-reserve 200000
+```
+
+The default 25% planning haircut is a conservative model assumption, not an Angel One haircut. The public Upstox pledge table currently lists 15% haircuts for HDFCBANK, RELIANCE and SBIN; those records are stored as cross-broker evidence only. No comparable verified IOC figure was found in that table. None of these figures proves Angel One eligibility. The research report labels eligibility unverified and does not calculate covered-call lots without an exact expiry lot size.
+
+Theoretical collateral output assumes every purchased share is pledged. Such pledged shares are then unavailable as free delivery inventory; the figure is not cash and is not added to the sleeve capital. The broker-verified allocator remains separate and blocked until Angel One inputs, expiry lot sizes, pledged quantities and explicit cash reserves are supplied.
+
 ## Physical settlement and broker controls
 Angel One's published risk policy describes delivery-margin tranches of 10%, 25%, 45% and 70% in the four days before expiry, and reserves the right to liquidate positions where required margin is not provided. Its policy says delivery-sell positions such as ITM short calls are subject to best-effort expiry-day auto-square-off, while positions fully covered by existing equity holdings are excluded from that auto-square-off rule. This is not a guarantee of settlement funding or release of pledged shares. The physical-settlement reserve must be stress-tested against the actual short-call assignment/delivery obligation and current broker margin schedule. Do not treat pledged collateral as delivery cash.
 
