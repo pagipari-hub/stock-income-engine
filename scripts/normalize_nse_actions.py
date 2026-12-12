@@ -9,7 +9,7 @@ from pathlib import Path
 
 import pandas as pd
 
-DIVIDEND_AMOUNT = re.compile(r"(?:rs\.?|₹)\s*([0-9]+(?:\.[0-9]+)?)", re.I)
+DIVIDEND_AMOUNT = re.compile(r"(?:rs\.?|₹)\s*([0-9]+(?:\.[0-9]+)?)\s*(?:/-)?\s*(?:per|each)\s+(?:equity\s+)?share\b", re.I)
 
 
 def normalize_actions(source: str, out_dir: str) -> dict:
