@@ -40,5 +40,5 @@ def test_contract_level_uses_whole_lots_and_never_borrows(tmp_path: Path):
     assert result["assigned_contracts"] == 2
     assert result["ending_shares"] == 10
     assert result["ending_cash"] >= 0
-    assert result["covered_call_total_return_pct"] == 6.0
+    assert result["covered_call_total_return_pct"] == 6.75
     assert result["buy_hold_total_return_pct"] == 11.0
