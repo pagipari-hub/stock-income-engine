@@ -13,6 +13,7 @@ import math
 import tempfile
 from pathlib import Path
 
+import numpy as np
 import pandas as pd
 
 SYMBOLS = ("HDFCBANK", "RELIANCE", "IOC", "SBIN")
@@ -70,7 +71,7 @@ def _partition_options(path: str, directory: Path, chunksize: int) -> dict[str, 
     return outputs
 
 
-def _load_symbol_options(path: Path) -> tuple[pd.DataFrame, int]:
+def _load_symbol_options(path: Path, actions: pd.DataFrame) -> tuple[pd.DataFrame, int]:
     frame = pd.read_csv(path, parse_dates=["date", "expiry"])
     frame.columns = [str(c).strip().lower() for c in frame.columns]
     frame["date"] = pd.to_datetime(frame.date, errors="coerce").dt.normalize()
@@ -86,13 +87,58 @@ def _load_symbol_options(path: Path) -> tuple[pd.DataFrame, int]:
     # Ambiguous duplicate keys are excluded in full, including duplicates
     # that were split across the original source CSV's read chunks.
     frame = frame.drop_duplicates(KEY, keep=False)
+    frame = _apply_share_basis_adjustment(frame, actions, ["strike", "open", "high", "low", "close"])
     frame = frame[frame.option_type.eq("C")].sort_values(
         ["date", "expiry", "strike"]
     )
     return frame, duplicate_rows
 
 
-def _load_dividends(path: str | None) -> pd.DataFrame:
+def _load_corporate_actions(path: str | None) -> pd.DataFrame:
+    if not path:
+        return pd.DataFrame(columns=["symbol", "ex_date", "share_factor"])
+    frame = pd.read_csv(path)
+    frame.columns = [str(c).strip().lower() for c in frame.columns]
+    required = {"symbol", "ex_date", "share_factor"}
+    missing = sorted(required - set(frame.columns))
+    if missing:
+        raise ValueError(f"Corporate-action CSV missing columns: {missing}")
+    frame["symbol"] = frame.symbol.astype(str).str.strip().str.upper()
+    frame["ex_date"] = pd.to_datetime(frame.ex_date, errors="coerce").dt.normalize()
+    frame["share_factor"] = pd.to_numeric(frame.share_factor, errors="coerce")
+    frame = frame.dropna(subset=["ex_date", "share_factor"])
+    frame = frame[frame.symbol.isin(SYMBOLS) & (frame.share_factor > 0)]
+    return frame.drop_duplicates(["symbol", "ex_date", "share_factor"])
+
+
+def _apply_share_basis_adjustment(
+    frame: pd.DataFrame, actions: pd.DataFrame, value_columns: list[str],
+    *, date_column: str = "date",
+) -> pd.DataFrame:
+    if actions.empty or frame.empty:
+        return frame
+    out = frame.copy()
+    for column in value_columns:
+        out[column] = pd.to_numeric(out[column], errors="coerce").astype(float)
+    for symbol, indexes in out.groupby("symbol", sort=False).groups.items():
+        events = actions[actions.symbol.eq(symbol)].sort_values("ex_date")
+        if events.empty:
+            continue
+        event_dates = events.ex_date.to_numpy(dtype="datetime64[ns]")
+        factors = events.share_factor.to_numpy(dtype=float)
+        suffix_products = np.cumprod(factors[::-1])[::-1]
+        row_dates = pd.to_datetime(out.loc[indexes, date_column]).to_numpy(dtype="datetime64[ns]")
+        positions = np.searchsorted(event_dates, row_dates, side="right")
+        divisors = np.ones(len(positions), dtype=float)
+        valid = positions < len(suffix_products)
+        divisors[valid] = suffix_products[positions[valid]]
+        for column in value_columns:
+            values = pd.to_numeric(out.loc[indexes, column], errors="coerce").to_numpy(dtype=float)
+            out.loc[indexes, column] = values / divisors
+    return out
+
+
+def _load_dividends(path: str | None, actions: pd.DataFrame) -> pd.DataFrame:
     if not path:
         return pd.DataFrame(columns=["symbol", "ex_date", "dividend_per_share"])
     frame = pd.read_csv(path)
@@ -106,7 +152,13 @@ def _load_dividends(path: str | None) -> pd.DataFrame:
     frame["dividend_per_share"] = pd.to_numeric(
         frame.dividend_per_share, errors="coerce"
     )
-    return frame.dropna(subset=["ex_date", "dividend_per_share"])
+    frame = frame.dropna(subset=["ex_date", "dividend_per_share"])
+    frame = frame[frame.symbol.isin(SYMBOLS)].drop_duplicates(
+        ["symbol", "ex_date", "dividend_per_share"]
+    )
+    return _apply_share_basis_adjustment(
+        frame, actions, ["dividend_per_share"], date_column="ex_date"
+    )
 
 
 def _monthly_expiry(chain: pd.DataFrame, entry_date: pd.Timestamp):
@@ -144,6 +196,7 @@ def _run_one_target(
     initial_price = float(u.iloc[0].open)
     cash = 0.0
     shares = 1.0
+    months_skipped_insufficient_cash = 0
     trades: list[dict] = []
     monthly_entries = (
         u.reset_index()[["date"]]
@@ -180,6 +233,10 @@ def _run_one_target(
         last_dividend_check = entry_date
         spot_open = float(u.loc[entry_date, "open"])
         if shares == 0:
+            # Never borrow to restore coverage; remain in cash if a share is unaffordable.
+            if cash + 1e-9 < spot_open:
+                months_skipped_insufficient_cash += 1
+                continue
             cash -= spot_open
             shares = 1.0
 
@@ -254,6 +311,7 @@ def _run_one_target(
         "final_share_close": round(final_close, 4),
         "trades": len(trades),
         "assigned_calls": sum(bool(t["assigned_physical_delivery_assumed"]) for t in trades),
+        "months_skipped_insufficient_cash": months_skipped_insufficient_cash,
         "option_premium_net_per_share": round(sum(t["premium_after_haircut_per_share"] for t in trades), 4),
         "dividends_credited_per_share": round(dividend_total, 4),
         "ending_shares": int(shares),
@@ -281,14 +339,19 @@ def run_covered_call_backtest(
     targets: tuple[float, ...] = (3.0, 5.0),
     premium_haircut_pct: float = 5.0,
     dividends_path: str | None = None,
+    corporate_actions_path: str | None = None,
     chunksize: int = 250_000,
 ) -> tuple[pd.DataFrame, dict]:
     if not targets or any(x <= 0 for x in targets):
         raise ValueError("Targets must be positive OTM percentages")
     if not (0 <= premium_haircut_pct < 100):
         raise ValueError("Premium haircut must be in [0, 100)")
+    actions = _load_corporate_actions(corporate_actions_path)
     underlying = _read_underlying(underlying_path)
-    dividends = _load_dividends(dividends_path)
+    underlying = _apply_share_basis_adjustment(
+        underlying, actions, ["open", "high", "low", "close"]
+    )
+    dividends = _load_dividends(dividends_path, actions)
     all_trades: list[dict] = []
     summaries: list[dict] = []
     duplicate_option_rows: dict[str, int] = {}
@@ -303,7 +366,7 @@ def run_covered_call_backtest(
             path = partitions.get(symbol)
             if symbol_u.empty or path is None:
                 continue
-            symbol_o, duplicates = _load_symbol_options(path)
+            symbol_o, duplicates = _load_symbol_options(path, actions)
             duplicate_option_rows[symbol] = duplicates
             for target in targets:
                 trades, summary = _run_one_target(
@@ -322,6 +385,8 @@ def run_covered_call_backtest(
         "premium_haircut_pct": premium_haircut_pct,
         "duplicate_underlying_rows_removed": duplicate_underlying_rows,
         "duplicate_option_rows_excluded_by_symbol": duplicate_option_rows,
+        "corporate_action_adjustment_applied": not actions.empty,
+        "corporate_action_events": int(len(actions)),
         "historical_lot_sizes_available": False,
         "contract_level_results": "BLOCKED — historical expiry-specific NSE lot sizes are not included in the archive.",
         "costs": "Brokerage, STT, exchange charges, GST and taxes excluded.",
@@ -336,6 +401,7 @@ def main() -> None:
     parser.add_argument("--options", required=True)
     parser.add_argument("--out", default="covered-call-results")
     parser.add_argument("--dividends")
+    parser.add_argument("--corporate-actions")
     parser.add_argument("--targets", default="3,5")
     parser.add_argument("--premium-haircut-pct", type=float, default=5.0)
     parser.add_argument("--chunksize", type=int, default=250_000)
@@ -347,6 +413,7 @@ def main() -> None:
         targets=targets,
         premium_haircut_pct=args.premium_haircut_pct,
         dividends_path=args.dividends,
+        corporate_actions_path=args.corporate_actions,
         chunksize=args.chunksize,
     )
     out = Path(args.out)
