@@ -25,6 +25,9 @@ def normalize_actions(source: str, out_dir: str) -> dict:
     frame["symbol"] = frame.symbol.astype(str).str.strip().str.upper()
     frame["ex_date"] = pd.to_datetime(frame.ex_date, errors="coerce").dt.normalize()
     frame["subject"] = frame.subject.fillna("").astype(str)
+    if "source_provider" not in frame:
+        frame["source_provider"] = "unknown"
+    frame["source_provider"] = frame.source_provider.fillna("unknown").astype(str)
     if "series" in frame:
         frame["series"] = frame.series.astype(str).str.strip().str.upper()
         frame = frame[frame.series.eq("EQ")].copy()
@@ -40,7 +43,7 @@ def normalize_actions(source: str, out_dir: str) -> dict:
         & frame.share_factor.notna()
         & frame.share_factor.gt(0)
         & frame.ex_date.notna()
-    ][["symbol", "ex_date", "share_factor", "action_type", "subject"]].drop_duplicates(
+    ][["symbol", "ex_date", "share_factor", "action_type", "subject", "source_provider"]].drop_duplicates(
         ["symbol", "ex_date", "share_factor"]
     )
 
@@ -57,7 +60,7 @@ def normalize_actions(source: str, out_dir: str) -> dict:
     ].drop_duplicates(["symbol", "ex_date", "dividend_per_share"])
     unparsed_dividends = dividend_rows[
         dividend_rows.dividend_per_share.isna()
-    ][["symbol", "ex_date", "subject"]]
+    ][["symbol", "ex_date", "subject", "source_provider"]]
 
     out = Path(out_dir)
     out.mkdir(parents=True, exist_ok=True)
@@ -69,7 +72,7 @@ def normalize_actions(source: str, out_dir: str) -> dict:
         "share_unit_actions": int(len(share)),
         "parsed_dividend_events": int(len(parsed_dividends)),
         "unparsed_dividend_events": int(len(unparsed_dividends)),
-        "dividend_amount_parser": "Extracts the first explicit Rs./₹ amount from a subject containing 'dividend'; percentage-only descriptions remain unparsed.",
+        "dividend_amount_parser": "Extracts an explicit Rs./₹ amount only when followed by per/each share; percentage declarations and face-value amounts remain unparsed.",
         "limitations": [
             "Unparsed dividend subjects require review and are not included in dividend returns.",
             "Only NSE EQ series bonus, split and consolidation events with a parsed share factor are applied.",
