@@ -142,7 +142,7 @@ def _run_one_target(
     first_date = pd.Timestamp(u.index.min())
     last_date = pd.Timestamp(u.index.max())
     initial_price = float(u.iloc[0].open)
-    cash = -initial_price
+    cash = 0.0
     shares = 1.0
     trades: list[dict] = []
     monthly_entries = (
@@ -155,11 +155,29 @@ def _run_one_target(
 
     divs = dividends[dividends.symbol.eq(symbol)].sort_values("ex_date")
     credited_dividend_dates: set[pd.Timestamp] = set()
+    dividend_total = 0.0
+    last_dividend_check = first_date
+
+    def credit_dividends(start_exclusive: pd.Timestamp, end_inclusive: pd.Timestamp) -> float:
+        nonlocal cash, dividend_total
+        if shares <= 0 or end_inclusive <= start_exclusive:
+            return 0.0
+        eligible = divs[(divs.ex_date > start_exclusive) & (divs.ex_date <= end_inclusive)
+                        & (~divs.ex_date.isin(credited_dividend_dates))]
+        amount = float(eligible.dividend_per_share.sum())
+        cash += amount
+        dividend_total += amount
+        credited_dividend_dates.update(pd.Timestamp(x) for x in eligible.ex_date)
+        return amount
 
     for entry_date in monthly_entries:
         entry_date = pd.Timestamp(entry_date)
         if entry_date not in u.index:
             continue
+        # Credit ex-dates only while the share is actually held. This also
+        # captures dividends in months where no usable call quote exists.
+        credit_dividends(last_dividend_check, entry_date)
+        last_dividend_check = entry_date
         spot_open = float(u.loc[entry_date, "open"])
         if shares == 0:
             cash -= spot_open
@@ -190,16 +208,8 @@ def _run_one_target(
         cash += received
 
         expiry_close = float(u.loc[expiry_session, "close"])
-        dividend_cash = 0.0
-        eligible_divs = divs[
-            (divs.ex_date > entry_date)
-            & (divs.ex_date <= expiry_session)
-            & (~divs.ex_date.isin(credited_dividend_dates))
-        ]
-        if shares:
-            dividend_cash = float(eligible_divs.dividend_per_share.sum())
-            cash += dividend_cash
-            credited_dividend_dates.update(pd.Timestamp(x) for x in eligible_divs.ex_date)
+        dividend_cash = credit_dividends(last_dividend_check, expiry_session)
+        last_dividend_check = expiry_session
 
         assigned = expiry_close > strike
         if assigned:
@@ -229,14 +239,12 @@ def _run_one_target(
         })
 
     final_close = float(u.iloc[-1].close)
+    credit_dividends(last_dividend_check, last_date)
     final_wealth = cash + shares * final_close
     buy_hold_dividend = float(
-        divs[
-            (divs.ex_date > first_date)
-            & (divs.ex_date <= last_date)
-        ].dividend_per_share.sum()
+        divs[(divs.ex_date > first_date) & (divs.ex_date <= last_date)].dividend_per_share.sum()
     )
-    buy_hold_wealth = -initial_price + final_close + buy_hold_dividend
+    buy_hold_wealth = final_close + buy_hold_dividend
     summary = {
         "symbol": symbol,
         "target_otm_pct": target_pct,
@@ -247,13 +255,13 @@ def _run_one_target(
         "trades": len(trades),
         "assigned_calls": sum(bool(t["assigned_physical_delivery_assumed"]) for t in trades),
         "option_premium_net_per_share": round(sum(t["premium_after_haircut_per_share"] for t in trades), 4),
-        "dividends_credited_per_share": round(sum(t["dividend_per_share_credited"] for t in trades), 4),
+        "dividends_credited_per_share": round(dividend_total, 4),
         "ending_shares": int(shares),
         "ending_cash_per_initial_share": round(cash, 4),
         "covered_call_ending_wealth_per_initial_share": round(final_wealth, 4),
         "covered_call_total_return_pct": round((final_wealth / initial_price - 1) * 100, 4),
-        "buy_hold_ending_wealth_per_share": round(initial_price + buy_hold_wealth, 4),
-        "buy_hold_total_return_pct": round((buy_hold_wealth / initial_price) * 100, 4),
+        "buy_hold_ending_wealth_per_share": round(buy_hold_wealth, 4),
+        "buy_hold_total_return_pct": round((buy_hold_wealth / initial_price - 1) * 100, 4),
         "dividend_data_supplied": not dividends.empty,
         "limitations": [
             "One-share normalized simulation; historical lot sizes are not present in the archive.",
