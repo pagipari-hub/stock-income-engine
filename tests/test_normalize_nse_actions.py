@@ -12,7 +12,7 @@ def test_normalizes_split_and_dividend_actions(tmp_path: Path):
     pd.DataFrame([
         ["IOC", "EQ", "2026-02-01", "Split from Rs. 10 to Rs. 5", "split", 2.0],
         ["IOC", "EQ", "2026-03-01", "Interim Dividend of Rs. 3.50 per share", "", None],
-        ["IOC", "EQ", "2026-04-01", "Dividend of 10 percent", "", None],
+        ["IOC", "EQ", "2026-04-01", "Dividend at 50% on face value of Rs. 10", "", None],
         ["OTHER", "BE", "2026-03-01", "Dividend of Rs. 9.00 per share", "", None],
     ], columns=["symbol", "series", "ex_date", "subject", "action_type", "share_factor"]).to_csv(source, index=False)
 
