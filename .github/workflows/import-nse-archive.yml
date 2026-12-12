@@ -1,0 +1,64 @@
+name: Import and Audit Archived NSE Data
+
+on:
+  workflow_dispatch:
+    inputs:
+      artifact_run_id:
+        description: "Source workflow run containing the archived NSE dataset"
+        required: true
+        default: "47060718254"
+        type: string
+      artifact_name:
+        description: "Exact source artifact name"
+        required: true
+        default: "nse-market-data-2019-01-01-2026-12-01"
+        type: string
+
+permissions:
+  contents: read
+  actions: read
+
+jobs:
+  import-and-audit:
+    runs-on: ubuntu-latest
+    timeout-minutes: 360
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Check cross-repository read token
+        env:
+          SOURCE_TOKEN: ${{ secrets.OPTIONS_SELLING_READ_TOKEN }}
+        run: |
+          if [ -z "$SOURCE_TOKEN" ]; then
+            echo "::error::Add a fine-grained token as OPTIONS_SELLING_READ_TOKEN with Actions: read access to pagipari-hub/Options-Selling."
+            exit 1
+          fi
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+          cache: pip
+
+      - name: Install audit dependency
+        run: python -m pip install --upgrade pandas
+
+      - name: Restore the existing NSE archive from Options-Selling
+        uses: actions/download-artifact@v4
+        with:
+          name: ${{ inputs.artifact_name }}
+          run-id: ${{ inputs.artifact_run_id }}
+          repository: pagipari-hub/Options-Selling
+          github-token: ${{ secrets.OPTIONS_SELLING_READ_TOKEN }}
+          path: nse-data
+
+      - name: Audit and extract the four portfolio stocks
+        run: |
+          python scripts/audit_nse_archive.py --data-dir nse-data --out-dir reports/nse-archive-audit
+
+      - name: Upload compact four-stock dataset and audit
+        uses: actions/upload-artifact@v4
+        with:
+          name: nse-four-stock-audit-and-data
+          path: reports/nse-archive-audit/
+          if-no-files-found: error
+          retention-days: 30
