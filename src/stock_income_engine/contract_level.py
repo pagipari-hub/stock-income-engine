@@ -12,6 +12,7 @@ import pandas as pd
 from .covered_call import (
     SYMBOLS,
     _apply_share_basis_adjustment,
+    _expiry_session,
     _load_corporate_actions,
     _load_dividends,
     _load_symbol_options,
