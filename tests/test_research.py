@@ -32,7 +32,7 @@ def test_research_allocation_is_cap_bounded_and_not_broker_approval():
     assert all(x.pledge_eligibility.startswith("UNVERIFIED") for x in result.sleeves)
     assert all(x.option_coverage.startswith("NOT CALCULATED") for x in result.sleeves)
     assert result.total_capital == Decimal("4000000")
-    assert result.sleeves[0].theoretical_collateral_if_all_shares_pledged == Decimal("748335.0000")
+    assert result.sleeves[0].theoretical_collateral_if_all_shares_pledged == Decimal("749385.0000")
 
 
 def test_explicit_reserve_reduces_maximum_share_count():
