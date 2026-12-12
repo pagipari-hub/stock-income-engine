@@ -47,6 +47,42 @@
       "observed_at": "2026-12-11T21:35:26+05:30",
       "effective_from": "2026-12-10",
       "notes": "NSE cash equity close for 10-Dec-2026."
+    },
+    {
+      "key": "observed_other_broker_haircut_pct",
+      "symbol": "HDFCBANK",
+      "value": "15.00",
+      "unit": "percent",
+      "scope": "UPSTOX",
+      "source_name": "Upstox Margin Pledge eligible scrip table",
+      "source_url": "https://upstox.com/margin-pledge/",
+      "observed_at": "2026-12-12T12:22:00+05:30",
+      "effective_from": "2026-12-12",
+      "notes": "Public Upstox table lists 15% haircut / 85% collateral value for this scrip. Secondary broker evidence only; not Angel One eligibility or haircut."
+    },
+    {
+      "key": "observed_other_broker_haircut_pct",
+      "symbol": "RELIANCE",
+      "value": "15.00",
+      "unit": "percent",
+      "scope": "UPSTOX",
+      "source_name": "Upstox Margin Pledge eligible scrip table",
+      "source_url": "https://upstox.com/margin-pledge/",
+      "observed_at": "2026-12-12T12:22:00+05:30",
+      "effective_from": "2026-12-12",
+      "notes": "Public Upstox table lists 15% haircut / 85% collateral value for this scrip. Secondary broker evidence only; not Angel One eligibility or haircut."
+    },
+    {
+      "key": "observed_other_broker_haircut_pct",
+      "symbol": "SBIN",
+      "value": "15.00",
+      "unit": "percent",
+      "scope": "UPSTOX",
+      "source_name": "Upstox Margin Pledge eligible scrip table",
+      "source_url": "https://upstox.com/margin-pledge/",
+      "observed_at": "2026-12-12T12:22:00+05:30",
+      "effective_from": "2026-12-12",
+      "notes": "Public Upstox table lists 15% haircut / 85% collateral value for this scrip. Secondary broker evidence only; not Angel One eligibility or haircut."
     }
   ]
 }
