@@ -41,3 +41,10 @@ All external values used in allocation or trading decisions must be versioned an
 
 ## Initial status
 The dated reference store contains NSE closing prices for HDFCBANK, RELIANCE, IOC and SBIN for 10-Dec-2026. No option lot sizes, Angel One categories/VaR, pledge quantities or per-sleeve reserve inputs have been populated yet; allocation remains blocked until those values are verified.
+
+## Cross-broker proxy evidence (research only)
+
+- `observed_other_broker_haircut_pct` records may store a public broker's stock-specific haircut under that broker's scope (for example, `UPSTOX`). They are secondary evidence only and must never be relabelled as `ANGEL_ONE`.
+- Current Upstox public pledge table records a 15% haircut for HDFCBANK, RELIANCE and SBIN. These values are not used to assert Angel One eligibility.
+- Where a stock-specific public figure is unavailable, the research-only allocator uses the explicitly configured 25% conservative planning haircut. This is a model fallback, not an observed market or broker value.
+- Research-only maximum-share sizing uses the configured reserve assumption. A zero reserve is only an upper-bound illustration, never a deployment recommendation.
