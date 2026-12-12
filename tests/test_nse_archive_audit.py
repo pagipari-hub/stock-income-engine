@@ -1,9 +1,11 @@
 from pathlib import Path
+import sys
 
 import pandas as pd
 import pytest
 
-from scripts.audit_nse_archive import (
+sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "scripts"))
+from audit_nse_archive import (
     OPTION_COLUMNS,
     UNDERLYING_COLUMNS,
     extract_csv,
