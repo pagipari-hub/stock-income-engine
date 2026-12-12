@@ -118,6 +118,8 @@ def _apply_share_basis_adjustment(
     if actions.empty or frame.empty:
         return frame
     out = frame.copy()
+    for column in value_columns:
+        out[column] = pd.to_numeric(out[column], errors="coerce").astype(float)
     for symbol, indexes in out.groupby("symbol", sort=False).groups.items():
         events = actions[actions.symbol.eq(symbol)].sort_values("ex_date")
         if events.empty:
