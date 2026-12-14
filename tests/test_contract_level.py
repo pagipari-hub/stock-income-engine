@@ -75,4 +75,4 @@ def test_contract_level_does_not_repurchase_after_assignment_by_default(tmp_path
     assert len(trades) == 1
     assert result["assigned_contracts"] == 2
     assert result["ending_shares"] == 0
-    assert result["repurchase_after_assignment"] is False
+    assert summary["repurchase_after_assignment"] is False
