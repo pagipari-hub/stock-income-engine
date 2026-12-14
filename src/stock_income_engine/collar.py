@@ -111,7 +111,9 @@ def settle_collar(position: CollarPosition, expiry_spot: float) -> CollarSettlem
     call_credit = position.call_premium_per_share * qty
     put_debit = position.put_premium_per_share * qty
     put_intrinsic = max(position.put_strike - expiry_spot, 0.0) * qty
-    net_option_cashflow = call_credit - put_debit + put_intrinsic - position.charges
+    # Put intrinsic is realised through the physical share delivery proceeds
+    # at the put strike; do not count it again as a separate cash credit.
+    net_option_cashflow = call_credit - put_debit - position.charges
 
     # Economic share result includes the value/proceeds of shares retained or
     # delivered. It is not added again to option cashflow.
