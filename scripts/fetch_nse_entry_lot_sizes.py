@@ -72,6 +72,21 @@ def load_entry_dates(path: str) -> list[date]:
     return dates
 
 
+def build_session_date_file(underlying_path: str, out_dir: str, start_date: date, end_date: date) -> str:
+    frame = pd.read_csv(underlying_path, usecols=["date"])
+    dates = pd.to_datetime(frame["date"], errors="coerce").dropna().dt.normalize()
+    selected = sorted(set(d for d in dates if pd.Timestamp(start_date) <= d <= pd.Timestamp(end_date)))
+    if not selected:
+        raise ValueError("No underlying trading sessions in the requested date range")
+    if selected[0].date() < FIRST_AVAILABLE_DATE:
+        raise ValueError(f"Requested sessions include dates before {FIRST_AVAILABLE_DATE}")
+    out = Path(out_dir)
+    out.mkdir(parents=True, exist_ok=True)
+    path = out / "requested_session_dates.csv"
+    pd.DataFrame({"entry_date": [d.date().isoformat() for d in selected]}).to_csv(path, index=False)
+    return str(path)
+
+
 def fetch_entry_lot_sizes(entry_dates_path: str, out_dir: str, *, session: requests.Session | None = None) -> dict:
     dates = load_entry_dates(entry_dates_path)
     own_session = session is None
@@ -154,10 +169,19 @@ def fetch_entry_lot_sizes(entry_dates_path: str, out_dir: str, *, session: reque
 
 def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--entry-dates", required=True)
+    source = parser.add_mutually_exclusive_group(required=True)
+    source.add_argument("--entry-dates")
+    source.add_argument("--underlying", help="Underlying CSV; fetch every trading session in the date range")
+    parser.add_argument("--start-date", default="2024-12-02")
+    parser.add_argument("--end-date", default="2026-12-01")
     parser.add_argument("--out-dir", required=True)
     args = parser.parse_args()
-    report = fetch_entry_lot_sizes(args.entry_dates, args.out_dir)
+    entry_dates_path = args.entry_dates
+    if args.underlying:
+        entry_dates_path = build_session_date_file(
+            args.underlying, args.out_dir, date.fromisoformat(args.start_date), date.fromisoformat(args.end_date)
+        )
+    report = fetch_entry_lot_sizes(entry_dates_path, args.out_dir)
     print(json.dumps(report, indent=2))
     if report["contract_rows"] == 0 or report["missing_entry_dates"]:
         raise SystemExit("Exact-date NSE contract-master coverage is incomplete; see audit output")
