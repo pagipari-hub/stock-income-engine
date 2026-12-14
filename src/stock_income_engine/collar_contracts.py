@@ -80,6 +80,8 @@ def select_collar_contracts(
     frame["open"] = pd.to_numeric(frame.open, errors="coerce")
     day = pd.Timestamp(trade_date).normalize()
     exp = pd.Timestamp(expiry).normalize()
+    if exp <= day:
+        raise ValueError("expiry must be after the trade date")
     frame = frame[
         frame.symbol.eq(symbol.strip().upper())
         & frame.date.eq(day)
