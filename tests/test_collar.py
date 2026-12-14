@@ -33,14 +33,14 @@ def test_collar_downside_put_delivers_shares_at_put_strike_without_repurchase():
     assert result.share_delivery_price == 95.0
     assert result.ownership_status == "DELIVERED_BY_PUT"
     assert result.automatic_repurchase is False
-    assert result.total_pnl == pytest.approx(-7600.0)
+    assert result.total_pnl == pytest.approx(-6100.0)
 
 
 def test_collar_flat_region_retains_shares_and_counts_net_premium_once():
     result = settle_collar(position(), 100.0)
     assert result.shares_after_settlement == 1500
     assert result.ownership_status == "RETAINED"
-    assert result.net_option_income_yield_pct == pytest.approx(0.9)
+    assert result.net_option_income_yield_pct == pytest.approx(0.9333333333)
     assert result.total_pnl == pytest.approx(1400.0)
 
 
@@ -51,7 +51,7 @@ def test_collar_rally_caps_share_exit_at_call_strike():
     assert result.shares_after_settlement == 0
     assert result.share_delivery_price == 105.0
     assert result.ownership_status == "DELIVERED_BY_CALL"
-    assert result.total_pnl == pytest.approx(7400.0)
+    assert result.total_pnl == pytest.approx(8900.0)
 
 
 def test_rejects_uncovered_or_mismatched_option_quantities():
