@@ -8,6 +8,7 @@ on:
       - "src/stock_income_engine/**"
       - "tests/**"
       - "pyproject.toml"
+      - ".github/workflows/research-ci.yml"
 
 permissions:
   contents: read
