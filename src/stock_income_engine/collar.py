@@ -63,7 +63,7 @@ class CollarSettlement:
     settlement_cash_from_shares: float
     call_premium_received: float
     put_premium_paid: float
-    put_intrinsic_received: float
+    put_intrinsic_value_at_expiry: float
     charges: float
     net_option_cashflow: float
     share_pnl_at_settlement: float
@@ -139,7 +139,7 @@ def settle_collar(position: CollarPosition, expiry_spot: float) -> CollarSettlem
         settlement_cash_from_shares=share_cash,
         call_premium_received=call_credit,
         put_premium_paid=put_debit,
-        put_intrinsic_received=put_intrinsic,
+        put_intrinsic_value_at_expiry=put_intrinsic,
         charges=position.charges,
         net_option_cashflow=net_option_cashflow,
         share_pnl_at_settlement=share_pnl,
