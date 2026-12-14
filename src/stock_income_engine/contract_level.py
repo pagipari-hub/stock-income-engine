@@ -102,6 +102,7 @@ def _simulate_symbol_target(
     target_pct: float,
     capital: float,
     haircut_pct: float,
+    repurchase_after_assignment: bool,
 ) -> tuple[list[dict], dict]:
     u = underlying[underlying.symbol.eq(symbol)].sort_values("date").set_index("date")
     symbol_lots = lot_sizes[lot_sizes.symbol.eq(symbol)].sort_values("trade_date")
@@ -180,6 +181,8 @@ def _simulate_symbol_target(
         spot_open = float(u.loc[entry, "open"])
 
         if shares == 0:
+            if not repurchase_after_assignment:
+                continue
             lots_to_buy = math.floor((cash + 1e-9) / (spot_open * lot))
             if lots_to_buy < 1:
                 skipped_cash += 1
@@ -307,6 +310,7 @@ def run_contract_level_backtest(
     capital_per_stock: float = 1_000_000,
     targets: tuple[float, ...] = (3.0, 5.0),
     premium_haircut_pct: float = 5.0,
+    repurchase_after_assignment: bool = False,
     chunksize: int = 250_000,
 ) -> tuple[pd.DataFrame, dict]:
     if capital_per_stock <= 0:
@@ -342,6 +346,7 @@ def run_contract_level_backtest(
                     target,
                     capital_per_stock,
                     premium_haircut_pct,
+                    repurchase_after_assignment,
                 )
                 results.append(result)
                 all_trades.extend(trades)
@@ -354,6 +359,7 @@ def run_contract_level_backtest(
         "total_capital_for_four_sleeves": capital_per_stock * len(SYMBOLS),
         "targets_otm_pct": list(targets),
         "premium_haircut_pct": premium_haircut_pct,
+        "repurchase_after_assignment": repurchase_after_assignment,
         "corporate_action_adjustment_applied": not actions.empty,
         "corporate_action_events_for_four_stocks": int(len(actions)),
         "dividend_events_for_four_stocks": int(len(dividends)),
@@ -367,7 +373,7 @@ def run_contract_level_backtest(
         ),
         "execution_assumptions": [
             "Calls are written only against whole lots covered by shares held.",
-            "After physical assignment, only whole lots affordable from available cash are repurchased; no margin borrowing.",
+            "No shares are automatically repurchased after assignment unless the explicit repurchase sensitivity is enabled.",
             "Option open mark receives the configured premium haircut.",
             "Assignment is assumed when expiry-session close is above strike.",
             "Brokerage, STT, exchange charges, GST, stamp duty, exercise/settlement charges and tax are excluded.",
@@ -388,6 +394,7 @@ def main() -> None:
     parser.add_argument("--capital-per-stock", type=float, default=1_000_000)
     parser.add_argument("--targets", default="3,5")
     parser.add_argument("--premium-haircut-pct", type=float, default=5.0)
+    parser.add_argument("--repurchase-after-assignment", action="store_true", default=False)
     parser.add_argument("--out", default="covered-call-contract-results")
     args = parser.parse_args()
     trades, summary = run_contract_level_backtest(
@@ -399,6 +406,7 @@ def main() -> None:
         capital_per_stock=args.capital_per_stock,
         targets=tuple(float(x) for x in args.targets.split(",") if x.strip()),
         premium_haircut_pct=args.premium_haircut_pct,
+        repurchase_after_assignment=args.repurchase_after_assignment,
     )
     out = Path(args.out)
     out.mkdir(parents=True, exist_ok=True)
