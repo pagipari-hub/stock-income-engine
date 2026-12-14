@@ -1,11 +1,18 @@
 import gzip
+import importlib.util
 import io
 from datetime import date
+from pathlib import Path
 
 import pandas as pd
 import pytest
 
-from scripts.fetch_nse_entry_lot_sizes import load_entry_dates, parse_master
+SCRIPT_PATH = Path(__file__).resolve().parents[1] / "scripts" / "fetch_nse_entry_lot_sizes.py"
+SPEC = importlib.util.spec_from_file_location("fetch_nse_entry_lot_sizes", SCRIPT_PATH)
+MODULE = importlib.util.module_from_spec(SPEC)
+SPEC.loader.exec_module(MODULE)
+load_entry_dates = MODULE.load_entry_dates
+parse_master = MODULE.parse_master
 
 
 def _master_bytes():
