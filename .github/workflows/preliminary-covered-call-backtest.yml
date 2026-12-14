@@ -80,13 +80,26 @@ jobs:
             --premium-haircut-pct 5 \
             --out reports/preliminary-monthly-no-repurchase
 
+      - name: Run scheduled-repurchase sensitivity (not the primary case)
+        run: |
+          python -m stock_income_engine.contract_level \
+            --underlying data/archive/target_underlying.csv \
+            --options data/archive/target_options.csv \
+            --lot-sizes data/lot-sizes/entry_date_lot_sizes.csv \
+            --capital-per-stock 1000000 \
+            --targets 3,5 \
+            --premium-haircut-pct 5 \
+            --repurchase-after-assignment \
+            --out reports/monthly-repurchase-sensitivity
+
       - name: Upload preliminary results and input audit
         if: always()
         uses: actions/upload-artifact@v4
         with:
-          name: preliminary-monthly-covered-call-no-repurchase
+          name: preliminary-monthly-covered-call-comparison
           path: |
             reports/preliminary-monthly-no-repurchase/
+            reports/monthly-repurchase-sensitivity/
             data/archive/dataset_audit.json
             data/lot-sizes/entry_date_lot_size_audit.json
           if-no-files-found: error
