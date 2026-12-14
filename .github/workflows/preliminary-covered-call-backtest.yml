@@ -1,0 +1,93 @@
+name: Preliminary Covered-Call Baseline
+
+on:
+  push:
+    branches:
+      - research/technical-entry-collar-backtest
+    paths:
+      - "src/stock_income_engine/contract_level.py"
+      - "tests/test_contract_level.py"
+      - ".github/workflows/preliminary-covered-call-backtest.yml"
+
+permissions:
+  contents: read
+  actions: read
+
+jobs:
+  monthly-baseline:
+    runs-on: ubuntu-latest
+    timeout-minutes: 180
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: research/technical-entry-collar-backtest
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+          cache: pip
+
+      - name: Install project
+        run: python -m pip install --upgrade pip && python -m pip install -e ".[dev]"
+
+      - name: Restore audited four-stock market data
+        uses: actions/download-artifact@v4
+        with:
+          name: nse-four-stock-audit-and-data
+          run-id: 49210610606
+          repository: pagipari-hub/stock-income-engine
+          github-token: ${{ github.token }}
+          path: data/archive
+
+      - name: Restore exact-date NSE lot-size audit
+        uses: actions/download-artifact@v4
+        with:
+          name: exact-date-nse-lot-size-audit
+          run-id: 49214436104
+          repository: pagipari-hub/stock-income-engine
+          github-token: ${{ github.token }}
+          path: data/lot-sizes
+
+      - name: Verify restored inputs
+        run: |
+          test -s data/archive/target_underlying.csv
+          test -s data/archive/target_options.csv
+          test -s data/archive/dataset_audit.json
+          test -s data/lot-sizes/entry_date_lot_sizes.csv
+          test -s data/lot-sizes/entry_date_lot_size_audit.json
+          python - <<'PY'
+          import json
+          from pathlib import Path
+          audit = json.loads(Path("data/lot-sizes/entry_date_lot_size_audit.json").read_text())
+          assert audit["coverage_status"] == "complete", audit
+          assert audit["requested_entry_dates"] == audit["downloaded_entry_dates"], audit
+          assert not audit["missing_entry_dates"], audit
+          assert audit["conflicting_trade_date_symbol_expiry_keys"] == 0, audit
+          print(json.dumps({k: audit[k] for k in (
+              "requested_entry_dates", "downloaded_entry_dates",
+              "contract_rows", "coverage_status"
+          )}, indent=2))
+          PY
+
+      - name: Run preliminary monthly covered-call baseline
+        run: |
+          python -m stock_income_engine.contract_level \
+            --underlying data/archive/target_underlying.csv \
+            --options data/archive/target_options.csv \
+            --lot-sizes data/lot-sizes/entry_date_lot_sizes.csv \
+            --capital-per-stock 1000000 \
+            --targets 3,5 \
+            --premium-haircut-pct 5 \
+            --out reports/preliminary-monthly-no-repurchase
+
+      - name: Upload preliminary results and input audit
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: preliminary-monthly-covered-call-no-repurchase
+          path: |
+            reports/preliminary-monthly-no-repurchase/
+            data/archive/dataset_audit.json
+            data/lot-sizes/entry_date_lot_size_audit.json
+          if-no-files-found: error
+          retention-days: 30
