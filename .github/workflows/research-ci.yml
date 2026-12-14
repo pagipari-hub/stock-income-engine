@@ -10,9 +10,11 @@ on:
       - "tests/**"
       - "pyproject.toml"
       - ".github/workflows/research-ci.yml"
+      - ".github/workflows/exact-date-lot-size-audit.yml"
 
 permissions:
   contents: read
+  actions: read
 
 jobs:
   test:
@@ -28,3 +30,39 @@ jobs:
         run: python -m pip install -e ".[dev]"
       - name: Run tests
         run: pytest -q
+
+  exact-lot-size-audit:
+    if: contains(github.event.head_commit.message, '[run-exact-lot-size-audit]')
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: research/technical-entry-collar-backtest
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+      - name: Install project dependencies
+        run: python -m pip install -e .
+      - name: Restore audited four-stock archive
+        uses: actions/download-artifact@v4
+        with:
+          name: nse-four-stock-audit-and-data
+          run-id: 49210610606
+          github-token: ${{ github.token }}
+          path: audit-data
+      - name: Fetch exact-date lot sizes for every evaluation session
+        run: |
+          python scripts/fetch_nse_entry_lot_sizes.py \
+            --underlying audit-data/target_underlying.csv \
+            --start-date 2024-12-02 \
+            --end-date 2026-12-01 \
+            --out-dir reports/exact-lot-size-audit
+      - name: Upload exact-date lot-size audit
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: exact-date-nse-lot-size-audit
+          path: reports/exact-lot-size-audit/
+          if-no-files-found: warn
+          retention-days: 30
