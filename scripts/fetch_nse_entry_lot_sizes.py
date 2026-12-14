@@ -141,9 +141,7 @@ def fetch_entry_lot_sizes(entry_dates_path: str, out_dir: str, *, session: reque
         "contract_rows": int(len(result)),
         "conflicting_trade_date_symbol_expiry_keys": int(len(conflicts)),
         "downloads": downloads,
-        "coverage_status": "complete" if not missing_dates and not conflicts.empty else (
-            "complete" if not missing_dates else "partial"
-        ),
+        "coverage_status": "partial" if missing_dates or not conflicts.empty else "complete",
         "limitations": [
             "NSE circular 03/2024 states that daily MII contract files became available from 2024-02-05.",
             "Lot size is taken from the exact trade-date file and expiry; no monthly or current-size substitution is performed.",
