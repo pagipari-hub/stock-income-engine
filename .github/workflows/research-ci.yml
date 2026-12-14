@@ -6,6 +6,7 @@ on:
       - research/technical-entry-collar-backtest
     paths:
       - "src/stock_income_engine/**"
+      - "scripts/**"
       - "tests/**"
       - "pyproject.toml"
       - ".github/workflows/research-ci.yml"
