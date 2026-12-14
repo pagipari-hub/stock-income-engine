@@ -59,3 +59,11 @@ def test_rejects_ambiguous_duplicate_contract():
             data, symbol="IOC", trade_date="2026-01-02", expiry="2026-01-29",
             spot=100, lot_size=10, shares=20, call_otm_pct=3, put_otm_pct=3,
         )
+
+
+def test_rejects_expiry_on_or_before_trade_date():
+    with pytest.raises(ValueError, match="after the trade date"):
+        select_collar_contracts(
+            chain(), symbol="IOC", trade_date="2026-01-29", expiry="2026-01-29",
+            spot=100, lot_size=10, shares=20, call_otm_pct=3, put_otm_pct=3,
+        )
