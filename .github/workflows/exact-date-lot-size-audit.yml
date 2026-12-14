@@ -1,0 +1,70 @@
+name: Exact-date NSE lot-size audit
+
+on:
+  push:
+    branches:
+      - research/technical-entry-collar-backtest
+    paths:
+      - "scripts/fetch_nse_entry_lot_sizes.py"
+      - ".github/workflows/exact-date-lot-size-audit.yml"
+  workflow_dispatch:
+    inputs:
+      start_date:
+        description: "First underlying session to audit"
+        required: true
+        default: "2024-12-02"
+        type: string
+      end_date:
+        description: "Last underlying session to audit"
+        required: true
+        default: "2026-12-01"
+        type: string
+
+permissions:
+  contents: read
+  actions: read
+
+jobs:
+  exact-lot-size-audit:
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: research/technical-entry-collar-backtest
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+
+      - name: Install project dependencies
+        run: python -m pip install -e .
+
+      - name: Restore the audited four-stock NSE archive
+        uses: actions/download-artifact@v4
+        with:
+          name: nse-four-stock-audit-and-data
+          run-id: 49210610606
+          repository: pagipari-hub/stock-income-engine
+          github-token: ${{ github.token }}
+          path: audit-data
+
+      - name: Fetch exact-date lot sizes for every underlying session
+        env:
+          START_DATE: ${{ inputs.start_date || '2024-12-02' }}
+          END_DATE: ${{ inputs.end_date || '2026-12-01' }}
+        run: |
+          python scripts/fetch_nse_entry_lot_sizes.py \
+            --underlying audit-data/target_underlying.csv \
+            --start-date "$START_DATE" \
+            --end-date "$END_DATE" \
+            --out-dir reports/exact-lot-size-audit
+
+      - name: Upload exact-date lot-size audit
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: exact-date-nse-lot-size-audit
+          path: reports/exact-lot-size-audit/
+          if-no-files-found: warn
+          retention-days: 30
